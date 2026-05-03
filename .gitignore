@@ -1,0 +1,64 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# User-specific CareerOS configuration
+# (commit careeros.example.toml; do not commit your personal careeros.toml)
+careeros.toml
+!careeros.example.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# uv / virtualenv
+.venv/
+uv.lock
+
+# Caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.cache/
+
+# Editor
+.vscode/settings.json
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Local workspace — your career data is private; keep it out of git
+# Fork users should either gitignore db/ entirely or use a private fork.
+db/
+!examples/
+
+# Generated artifacts
+documentation/Career*
+*.pdf
+!examples/**/*.pdf
+
+# Local SQLite catalogs
+*.db
+*.sqlite
+*.sqlite3
+
+# Hidden Claude Code planning files
+.claude/.*
+.claude/.agent/
+.claude/.commands/
+.claude/skills/

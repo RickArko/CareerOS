@@ -1,0 +1,78 @@
+# Pre-commit hooks for CareerOS.
+#
+# Strict on src/   → ruff (lint + format), mypy (strict), bandit
+# Light elsewhere  → hygiene, YAML/TOML/JSON validation
+#
+# First-time setup:
+#   uv sync
+#   uv run pre-commit install
+#   uv run pre-commit run --all-files
+
+exclude: |
+  (?x)^(
+    \.venv/           |
+    \.vscode/         |
+    \.github/         |
+    uv\.lock          |
+    examples/.*\.pdf
+  )
+
+repos:
+  # ── Hygiene: universal checks ───────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.1.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-ast
+      - id: debug-statements
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: detect-private-key
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: no-commit-to-branch
+        args: [--branch=main, --branch=master]
+
+  # ── Ruff: lint + format (src/ only) ─────────────────────────────────────────
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        name: ruff (lint)
+        args: [--fix, --exit-non-zero-on-fix]
+        files: ^src/
+      - id: ruff-format
+        name: ruff (format)
+        files: ^src/
+
+  # ── Mypy: strict static typing (src/ only) ──────────────────────────────────
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.11.2
+    hooks:
+      - id: mypy
+        files: ^src/
+        args: [--config-file=pyproject.toml]
+        additional_dependencies:
+          - types-toml>=0.10
+
+  # ── Bandit: security linting (src/ only) ────────────────────────────────────
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.7.10
+    hooks:
+      - id: bandit
+        files: ^src/
+        args: [-c, pyproject.toml]
+
+  # ── Shellcheck: shell scripts ────────────────────────────────────────────────
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        files: \.sh$

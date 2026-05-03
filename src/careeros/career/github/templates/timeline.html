@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ username }} — Developer Timeline</title>
+  <style>
+{{ style_css }}
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>{{ username }}</h1>
+    <p>Developer Timeline</p>
+    {% if events %}
+    <div class="stats-row">
+      <span><span class="stat-val">{{ event_counts.total }}</span> events</span>
+      <span><span class="stat-val">{{ event_counts.repo_created }}</span> repos</span>
+      <span><span class="stat-val">{{ event_counts.first_commit }}</span> commits</span>
+      <span><span class="stat-val">{{ event_counts.pr_merged }}</span> PRs</span>
+      <span><span class="stat-val">{{ event_counts.language_added }}</span> languages</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="controls">
+    <button class="active" data-type="all" onclick="filterEvents('all')">All</button>
+    <button data-type="repo_created" onclick="filterEvents('repo_created')">Repos</button>
+    <button data-type="first_commit" onclick="filterEvents('first_commit')">Commits</button>
+    <button data-type="pr_merged" onclick="filterEvents('pr_merged')">PRs</button>
+    <button data-type="language_added" onclick="filterEvents('language_added')">Languages</button>
+    <button data-type="milestone" onclick="filterEvents('milestone')">Milestones</button>
+  </div>
+
+  <div class="timeline-container">
+    {% if not events %}
+    <div class="empty-state">
+      <h2>No timeline events</h2>
+      <p>Run <code>careeros career github fetch</code> to import GitHub data first.</p>
+    </div>
+    {% else %}
+    <div class="timeline" id="timeline">
+      {% set ns = namespace(current_year="") %}
+      {% for event in events %}
+        {% set event_year = event.date[:4] %}
+        {% if event_year != ns.current_year %}
+          {% set ns.current_year = event_year %}
+          <div class="year-marker"><span>{{ event_year }}</span></div>
+        {% endif %}
+
+        <div class="timeline-event"
+             data-type="{{ event.type }}"
+             data-magnitude="{{ event.magnitude }}">
+          <div class="tooltip">
+            <strong>{{ event.title }}</strong><br>
+            {{ event.description }}<br>
+            <em>{{ event.repo }}</em> &middot; {{ event.date }}
+          </div>
+          <div class="event-date">{{ event.date }}</div>
+          <div class="event-title">{{ event.title }}</div>
+          <div class="event-description">{{ event.description }}</div>
+          {% if event.repo %}
+          <div class="event-repo">{{ event.repo }}</div>
+          {% endif %}
+          {% if event.tags %}
+          <div class="event-tags">
+            {% for tag in event.tags %}
+            <span class="event-tag tag-{{ event.type.split('_')[0] }}">{{ tag }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="footer">
+    Generated {{ generated_at }} &middot; CareerOS Career Timeline
+  </div>
+
+  <script>
+    function filterEvents(type) {
+      var buttons = document.querySelectorAll('.controls button');
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.remove('active');
+        if (buttons[i].getAttribute('data-type') === type) {
+          buttons[i].classList.add('active');
+        }
+      }
+
+      var events = document.querySelectorAll('.timeline-event');
+      var markers = document.querySelectorAll('.year-marker');
+      var visibleYears = {};
+
+      for (var j = 0; j < events.length; j++) {
+        var ev = events[j];
+        if (type === 'all' || ev.getAttribute('data-type') === type) {
+          ev.classList.remove('hidden');
+          var date = ev.querySelector('.event-date');
+          if (date) {
+            var year = date.textContent.trim().substring(0, 4);
+            visibleYears[year] = true;
+          }
+        } else {
+          ev.classList.add('hidden');
+        }
+      }
+
+      if (type === 'all') {
+        for (var k = 0; k < markers.length; k++) {
+          markers[k].style.display = '';
+        }
+      } else {
+        for (var m = 0; m < markers.length; m++) {
+          var markerYear = markers[m].textContent.trim();
+          markers[m].style.display = visibleYears[markerYear] ? '' : 'none';
+        }
+      }
+    }
+  </script>
+
+</body>
+</html>

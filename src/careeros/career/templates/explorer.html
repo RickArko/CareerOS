@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS Memory Explorer</title>
+<style>{{ style_css|safe }}</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <h1><span>&#9670;</span> Memory Explorer</h1>
+    <div class="search-box">
+      <span class="icon">&#128269;</span>
+      <input type="text" id="search" placeholder="Search documents... (Ctrl+K)" autocomplete="off">
+    </div>
+    <div class="header-stats">
+      <span><span class="stat-val" id="stat-total">0</span> docs</span>
+      <span><span class="stat-val" id="stat-shown">0</span> shown</span>
+      <span>Generated {{ generated_at }}</span>
+    </div>
+  </header>
+
+  <!-- Sidebar filters -->
+  <aside class="sidebar" id="sidebar">
+    <h3>Document Kind</h3>
+    <div id="kind-filters"></div>
+
+    <h3>Company</h3>
+    <div id="company-filters"></div>
+
+    <h3>Top Tags</h3>
+    <div class="tag-cloud" id="tag-filters"></div>
+
+    <h3 style="margin-top:20px">Quick Queries</h3>
+    <div class="filter-group">
+      <button class="filter-btn" onclick="quickQuery('experience accomplishment')">Profile evidence</button>
+      <button class="filter-btn" onclick="quickQuery('job_posting application')">Active applications</button>
+      <button class="filter-btn" onclick="quickQuery('skill')">Skills inventory</button>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main" id="main">
+    <div class="view-toggle">
+      <button class="view-btn active" data-view="cards" onclick="setView('cards')">Cards</button>
+      <button class="view-btn" data-view="table" onclick="setView('table')">Table</button>
+      <button class="view-btn" data-view="graph" onclick="setView('graph')">Graph</button>
+    </div>
+    <div class="results-info" id="results-info"></div>
+
+    <!-- Card view -->
+    <div class="card-grid" id="card-view"></div>
+
+    <!-- Table view -->
+    <div id="table-view" style="display:none">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th data-sort="title" onclick="sortTable('title')">Title</th>
+            <th data-sort="kind" onclick="sortTable('kind')">Kind</th>
+            <th data-sort="company" onclick="sortTable('company')">Company</th>
+            <th data-sort="role" onclick="sortTable('role')">Role</th>
+            <th data-sort="tags" onclick="sortTable('tags')">Tags</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+    <!-- Graph view -->
+    <div id="graph-view" style="display:none">
+      <div class="graph-container">
+        <canvas id="graph-canvas"></canvas>
+        <div class="graph-controls">
+          <button onclick="graphZoom(1.2)" title="Zoom in">+</button>
+          <button onclick="graphZoom(0.8)" title="Zoom out">&minus;</button>
+          <button onclick="graphReset()" title="Reset">&#8634;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Detail panel -->
+  <aside class="detail-panel" id="detail-panel">
+    <div class="detail-empty" id="detail-empty">
+      Select a document to view details, related documents, and navigate connections.
+      <br><br>
+      <kbd>Ctrl+K</kbd> to search &middot; Click tags to filter
+    </div>
+    <div id="detail-content" style="display:none"></div>
+  </aside>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Data (embedded at generation time)
+// ---------------------------------------------------------------------------
+const DOCS = {{ documents_json|safe }};
+const EDGES = {{ edges_json|safe }};
+const STATS = {{ stats_json|safe }};
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+let currentView = 'cards';
+let selectedDoc = null;
+let activeKind = null;
+let activeCompany = null;
+let activeTags = new Set();
+let searchQuery = '';
+let sortField = 'title';
+let sortAsc = true;
+let filteredDocs = [...DOCS];
+
+// Build index for fast lookup
+const docIndex = {};
+DOCS.forEach(d => { docIndex[d.rel_path] = d; });
+
+// Build adjacency for related docs
+const adjacency = {};
+EDGES.forEach(e => {
+  if (!adjacency[e.source]) adjacency[e.source] = [];
+  if (!adjacency[e.target]) adjacency[e.target] = [];
+  adjacency[e.source].push({ path: e.target, type: e.type, weight: e.weight });
+  adjacency[e.target].push({ path: e.source, type: e.type, weight: e.weight });
+});
+
+// ---------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------
+document.addEventListener('DOMContentLoaded', () => {
+  buildFilters();
+  applyFilters();
+  document.getElementById('stat-total').textContent = DOCS.length;
+
+  // Keyboard shortcut
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      document.getElementById('search').focus();
+    }
+    if (e.key === 'Escape') {
+      document.getElementById('search').value = '';
+      searchQuery = '';
+      applyFilters();
+    }
+  });
+
+  // Search input
+  const searchEl = document.getElementById('search');
+  let debounce = null;
+  searchEl.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      searchQuery = searchEl.value.trim().toLowerCase();
+      applyFilters();
+    }, 150);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Filters
+// ---------------------------------------------------------------------------
+function buildFilters() {
+  // Kind filters
+  const kindDiv = document.getElementById('kind-filters');
+  const kinds = STATS.kinds || {};
+  Object.entries(kinds).forEach(([kind, count]) => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn';
+    btn.innerHTML = `<span>${kind.replace(/_/g, ' ')}</span><span class="count">${count}</span>`;
+    btn.onclick = () => toggleKind(kind, btn);
+    kindDiv.appendChild(btn);
+  });
+
+  // Company filters
+  const compDiv = document.getElementById('company-filters');
+  const companies = STATS.companies || {};
+  Object.entries(companies).slice(0, 20).forEach(([company, count]) => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn';
+    btn.innerHTML = `<span>${company}</span><span class="count">${count}</span>`;
+    btn.onclick = () => toggleCompany(company, btn);
+    compDiv.appendChild(btn);
+  });
+
+  // Tag cloud
+  const tagDiv = document.getElementById('tag-filters');
+  const tags = STATS.top_tags || {};
+  Object.entries(tags).slice(0, 40).forEach(([tag, count]) => {
+    const pill = document.createElement('span');
+    pill.className = 'tag-pill';
+    pill.textContent = tag;
+    pill.title = `${count} docs`;
+    pill.onclick = () => toggleTag(tag, pill);
+    tagDiv.appendChild(pill);
+  });
+}
+
+function toggleKind(kind, btn) {
+  if (activeKind === kind) {
+    activeKind = null;
+    btn.classList.remove('active');
+  } else {
+    document.querySelectorAll('#kind-filters .filter-btn').forEach(b => b.classList.remove('active'));
+    activeKind = kind;
+    btn.classList.add('active');
+  }
+  applyFilters();
+}
+
+function toggleCompany(company, btn) {
+  if (activeCompany === company) {
+    activeCompany = null;
+    btn.classList.remove('active');
+  } else {
+    document.querySelectorAll('#company-filters .filter-btn').forEach(b => b.classList.remove('active'));
+    activeCompany = company;
+    btn.classList.add('active');
+  }
+  applyFilters();
+}
+
+function toggleTag(tag, pill) {
+  if (activeTags.has(tag)) {
+    activeTags.delete(tag);
+    pill.classList.remove('active');
+  } else {
+    activeTags.add(tag);
+    pill.classList.add('active');
+  }
+  applyFilters();
+}
+
+function quickQuery(q) {
+  document.getElementById('search').value = q;
+  searchQuery = q.toLowerCase();
+  applyFilters();
+}
+
+// ---------------------------------------------------------------------------
+// Filter + Search
+// ---------------------------------------------------------------------------
+function applyFilters() {
+  filteredDocs = DOCS.filter(doc => {
+    if (activeKind && doc.kind !== activeKind) return false;
+    if (activeCompany && doc.company.toLowerCase() !== activeCompany.toLowerCase()) return false;
+    if (activeTags.size > 0) {
+      const docTags = new Set((doc.tags || []).map(t => t.toLowerCase()));
+      for (const t of activeTags) {
+        if (!docTags.has(t)) return false;
+      }
+    }
+    if (searchQuery) {
+      const haystack = [doc.title, doc.kind, doc.company, doc.role, doc.body, ...(doc.tags || [])].join(' ').toLowerCase();
+      const terms = searchQuery.split(/\s+/);
+      for (const term of terms) {
+        if (!haystack.includes(term)) return false;
+      }
+    }
+    return true;
+  });
+
+  document.getElementById('stat-shown').textContent = filteredDocs.length;
+  document.getElementById('results-info').textContent =
+    `${filteredDocs.length} of ${DOCS.length} documents` +
+    (searchQuery ? ` matching "${searchQuery}"` : '') +
+    (activeKind ? ` [${activeKind}]` : '') +
+    (activeCompany ? ` @ ${activeCompany}` : '') +
+    (activeTags.size ? ` #${[...activeTags].join(' #')}` : '');
+
+  renderView();
+}
+
+// ---------------------------------------------------------------------------
+// Views
+// ---------------------------------------------------------------------------
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.getElementById('card-view').style.display = view === 'cards' ? '' : 'none';
+  document.getElementById('table-view').style.display = view === 'table' ? '' : 'none';
+  document.getElementById('graph-view').style.display = view === 'graph' ? '' : 'none';
+  renderView();
+}
+
+function renderView() {
+  if (currentView === 'cards') renderCards();
+  else if (currentView === 'table') renderTable();
+  else if (currentView === 'graph') renderGraph();
+}
+
+// ---------------------------------------------------------------------------
+// Card view
+// ---------------------------------------------------------------------------
+function renderCards() {
+  const grid = document.getElementById('card-view');
+  grid.innerHTML = '';
+
+  if (filteredDocs.length === 0) {
+    grid.innerHTML = '<div class="empty-state"><h3>No documents match</h3>Try adjusting filters or search terms.</div>';
+    return;
+  }
+
+  filteredDocs.slice(0, 200).forEach(doc => {
+    const card = document.createElement('div');
+    card.className = 'doc-card' + (selectedDoc && selectedDoc.rel_path === doc.rel_path ? ' selected' : '');
+    card.onclick = () => selectDoc(doc);
+
+    const tagsHtml = (doc.tags || []).slice(0, 5).map(t =>
+      `<span class="tag">${escHtml(t)}</span>`
+    ).join('');
+
+    const meta = [doc.company, doc.role].filter(Boolean).join(' / ');
+    const preview = (doc.preview || '').substring(0, 150);
+
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-title">${escHtml(doc.title)}</span>
+        <span class="kind-badge" data-kind="${escHtml(doc.kind)}">${escHtml(doc.kind.replace(/_/g, ' '))}</span>
+      </div>
+      ${meta ? `<div class="card-meta"><span class="company">${escHtml(meta)}</span></div>` : ''}
+      ${tagsHtml ? `<div class="card-tags">${tagsHtml}</div>` : ''}
+      ${preview ? `<div class="card-preview">${escHtml(preview)}</div>` : ''}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Table view
+// ---------------------------------------------------------------------------
+function sortTable(field) {
+  if (sortField === field) sortAsc = !sortAsc;
+  else { sortField = field; sortAsc = true; }
+  renderTable();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+
+  const sorted = [...filteredDocs].sort((a, b) => {
+    let va = (a[sortField] || '').toString().toLowerCase();
+    let vb = (b[sortField] || '').toString().toLowerCase();
+    if (sortField === 'tags') { va = (a.tags || []).join(','); vb = (b.tags || []).join(','); }
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  sorted.slice(0, 500).forEach(doc => {
+    const tr = document.createElement('tr');
+    tr.className = selectedDoc && selectedDoc.rel_path === doc.rel_path ? 'selected' : '';
+    tr.onclick = () => selectDoc(doc);
+    tr.innerHTML = `
+      <td class="title-cell">${escHtml(doc.title)}</td>
+      <td><span class="kind-badge" data-kind="${escHtml(doc.kind)}">${escHtml(doc.kind.replace(/_/g,' '))}</span></td>
+      <td>${escHtml(doc.company)}</td>
+      <td>${escHtml(doc.role)}</td>
+      <td>${(doc.tags||[]).slice(0,3).map(t => escHtml(t)).join(', ')}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Graph view (canvas-based force layout)
+// ---------------------------------------------------------------------------
+let graphNodes = [];
+let graphEdges = [];
+let graphScale = 1;
+let graphOffset = { x: 0, y: 0 };
+let graphDrag = null;
+let graphAnim = null;
+
+function renderGraph() {
+  const canvas = document.getElementById('graph-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Size canvas
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  const W = rect.width, H = rect.height;
+
+  // Build nodes from filtered docs
+  const pathSet = new Set(filteredDocs.map(d => d.rel_path));
+  graphNodes = filteredDocs.slice(0, 150).map((doc, i) => ({
+    doc,
+    x: W/2 + (Math.random() - 0.5) * W * 0.6,
+    y: H/2 + (Math.random() - 0.5) * H * 0.6,
+    vx: 0, vy: 0,
+    r: 6 + Math.min((doc.tags || []).length, 8),
+  }));
+
+  const nodeIndex = {};
+  graphNodes.forEach((n, i) => { nodeIndex[n.doc.rel_path] = i; });
+
+  graphEdges = EDGES.filter(e => nodeIndex[e.source] !== undefined && nodeIndex[e.target] !== undefined);
+
+  // Kind color map
+  const kindColors = {
+    experience: '#3fb950', accomplishment: '#bc8cff', story: '#d29922',
+    skill: '#39d353', profile: '#58a6ff', resume: '#8b949e',
+    job_posting: '#f85149', application: '#d29922', cover_letter: '#f778ba',
+    job_note: '#6e7681',
+  };
+
+  // Force simulation
+  let iterations = 0;
+  const maxIter = 300;
+
+  function simulate() {
+    const nodes = graphNodes;
+    const edges = graphEdges;
+    const alpha = Math.max(0.01, 1 - iterations / maxIter);
+
+    // Repulsion
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        let dx = nodes[j].x - nodes[i].x;
+        let dy = nodes[j].y - nodes[i].y;
+        let dist = Math.sqrt(dx*dx + dy*dy) || 1;
+        let force = 800 / (dist * dist) * alpha;
+        let fx = dx / dist * force;
+        let fy = dy / dist * force;
+        nodes[i].vx -= fx; nodes[i].vy -= fy;
+        nodes[j].vx += fx; nodes[j].vy += fy;
+      }
+    }
+
+    // Attraction (edges)
+    edges.forEach(e => {
+      const si = nodeIndex[e.source], ti = nodeIndex[e.target];
+      if (si === undefined || ti === undefined) return;
+      let dx = nodes[ti].x - nodes[si].x;
+      let dy = nodes[ti].y - nodes[si].y;
+      let dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      let force = (dist - 80) * 0.005 * alpha * (e.weight || 0.5);
+      nodes[si].vx += dx / dist * force;
+      nodes[si].vy += dy / dist * force;
+      nodes[ti].vx -= dx / dist * force;
+      nodes[ti].vy -= dy / dist * force;
+    });
+
+    // Center gravity
+    nodes.forEach(n => {
+      n.vx += (W/2 - n.x) * 0.001 * alpha;
+      n.vy += (H/2 - n.y) * 0.001 * alpha;
+    });
+
+    // Apply velocity
+    nodes.forEach(n => {
+      n.vx *= 0.85;
+      n.vy *= 0.85;
+      n.x += n.vx;
+      n.y += n.vy;
+      // Bounds
+      n.x = Math.max(n.r, Math.min(W - n.r, n.x));
+      n.y = Math.max(n.r, Math.min(H - n.r, n.y));
+    });
+
+    iterations++;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(graphOffset.x, graphOffset.y);
+    ctx.scale(graphScale, graphScale);
+
+    // Draw edges
+    ctx.strokeStyle = 'rgba(48, 54, 61, 0.6)';
+    ctx.lineWidth = 0.5;
+    graphEdges.forEach(e => {
+      const si = nodeIndex[e.source], ti = nodeIndex[e.target];
+      if (si === undefined || ti === undefined) return;
+      ctx.beginPath();
+      ctx.moveTo(graphNodes[si].x, graphNodes[si].y);
+      ctx.lineTo(graphNodes[ti].x, graphNodes[ti].y);
+      ctx.stroke();
+    });
+
+    // Draw nodes
+    graphNodes.forEach(n => {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = kindColors[n.doc.kind] || '#8b949e';
+      if (selectedDoc && selectedDoc.rel_path === n.doc.rel_path) {
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = kindColors[n.doc.kind] || '#58a6ff';
+        ctx.shadowBlur = 12;
+      }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Label for larger nodes
+      if (n.r > 8 || graphScale > 1.3) {
+        ctx.fillStyle = 'rgba(230,237,243,0.7)';
+        ctx.font = `${Math.max(9, 10 / graphScale)}px -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(n.doc.title.substring(0, 20), n.x, n.y + n.r + 12);
+      }
+    });
+
+    ctx.restore();
+  }
+
+  function loop() {
+    if (iterations < maxIter) simulate();
+    draw();
+    graphAnim = requestAnimationFrame(loop);
+  }
+
+  if (graphAnim) cancelAnimationFrame(graphAnim);
+  iterations = 0;
+  graphScale = 1;
+  graphOffset = { x: 0, y: 0 };
+  loop();
+
+  // Click handler
+  canvas.onclick = (ev) => {
+    const r = canvas.getBoundingClientRect();
+    const mx = (ev.clientX - r.left - graphOffset.x) / graphScale;
+    const my = (ev.clientY - r.top - graphOffset.y) / graphScale;
+    let closest = null, closestDist = Infinity;
+    graphNodes.forEach(n => {
+      const d = Math.sqrt((n.x - mx)**2 + (n.y - my)**2);
+      if (d < n.r + 4 && d < closestDist) { closest = n; closestDist = d; }
+    });
+    if (closest) selectDoc(closest.doc);
+  };
+
+  // Drag
+  let dragging = false, dragStart = null;
+  canvas.onmousedown = (ev) => { dragging = true; dragStart = { x: ev.clientX - graphOffset.x, y: ev.clientY - graphOffset.y }; };
+  canvas.onmousemove = (ev) => { if (dragging && dragStart) { graphOffset.x = ev.clientX - dragStart.x; graphOffset.y = ev.clientY - dragStart.y; } };
+  canvas.onmouseup = () => { dragging = false; };
+  canvas.onwheel = (ev) => { ev.preventDefault(); graphZoom(ev.deltaY < 0 ? 1.1 : 0.9); };
+}
+
+function graphZoom(factor) {
+  graphScale *= factor;
+  graphScale = Math.max(0.2, Math.min(5, graphScale));
+}
+
+function graphReset() {
+  graphScale = 1;
+  graphOffset = { x: 0, y: 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Document selection + detail panel
+// ---------------------------------------------------------------------------
+function selectDoc(doc) {
+  selectedDoc = doc;
+
+  document.getElementById('detail-empty').style.display = 'none';
+  const content = document.getElementById('detail-content');
+  content.style.display = '';
+
+  // Find related docs via edges
+  const neighbors = (adjacency[doc.rel_path] || [])
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 15);
+
+  const tagsHtml = (doc.tags || []).map(t =>
+    `<span class="tag" onclick="event.stopPropagation(); toggleTagFromDetail('${escAttr(t)}')">${escHtml(t)}</span>`
+  ).join('');
+
+  const relatedHtml = neighbors.map(n => {
+    const rd = docIndex[n.path];
+    if (!rd) return '';
+    return `<li class="related-item" onclick="selectDoc(docIndex['${escAttr(n.path)}'])">
+      <span class="kind-badge" data-kind="${escHtml(rd.kind)}" style="font-size:9px;padding:1px 5px">${escHtml(rd.kind.replace(/_/g,' '))}</span>
+      <span>${escHtml(rd.title)}</span>
+      <span class="rel-type">${escHtml(n.type)}</span>
+    </li>`;
+  }).join('');
+
+  const bodyText = doc.body || doc.preview || 'No content available.';
+
+  content.innerHTML = `
+    <div class="detail-header">
+      <span class="kind-badge" data-kind="${escHtml(doc.kind)}">${escHtml(doc.kind.replace(/_/g,' '))}</span>
+      <h2>${escHtml(doc.title)}</h2>
+      <div class="detail-meta">
+        ${doc.company ? `<span class="meta-item"><span class="label">Company:</span> ${escHtml(doc.company)}</span>` : ''}
+        ${doc.role ? `<span class="meta-item"><span class="label">Role:</span> ${escHtml(doc.role)}</span>` : ''}
+        ${doc.status ? `<span class="meta-item"><span class="label">Status:</span> ${escHtml(doc.status)}</span>` : ''}
+      </div>
+      <div class="detail-meta">
+        <span class="meta-item"><span class="label">Path:</span> ${escHtml(doc.rel_path)}</span>
+      </div>
+    </div>
+    ${tagsHtml ? `<div class="detail-tags">${tagsHtml}</div>` : ''}
+    <div class="detail-body">${escHtml(bodyText)}</div>
+    ${relatedHtml ? `
+    <div class="detail-section">
+      <h3>Related Documents (${neighbors.length})</h3>
+      <ul class="related-list">${relatedHtml}</ul>
+    </div>` : ''}
+  `;
+
+  // Re-render current view to update selection highlight
+  if (currentView === 'cards') renderCards();
+  else if (currentView === 'table') renderTable();
+}
+
+function toggleTagFromDetail(tag) {
+  const pills = document.querySelectorAll('#tag-filters .tag-pill');
+  let targetPill = null;
+  pills.forEach(p => { if (p.textContent === tag) targetPill = p; });
+  if (targetPill) {
+    toggleTag(tag, targetPill);
+  } else {
+    // Tag not in top cloud -- still filter by it
+    if (activeTags.has(tag)) activeTags.delete(tag);
+    else activeTags.add(tag);
+    applyFilters();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escAttr(str) {
+  return escHtml(str).replace(/'/g,'&#39;');
+}
+</script>
+</body>
+</html>

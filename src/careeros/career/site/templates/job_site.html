@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ owner.name }} — {{ role }}{% if company %} @ {{ company }}{% endif %}</title>
+{% if summary %}<meta name="description" content="{{ summary }}">{% endif %}
+<meta property="og:type" content="profile">
+<meta property="og:title" content="{{ owner.name }} — {{ role }}{% if company %} @ {{ company }}{% endif %}">
+{% if summary %}<meta property="og:description" content="{{ summary }}">{% endif %}
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ owner.name }} — {{ role }}{% if company %} @ {{ company }}{% endif %}">
+{% if summary %}<meta name="twitter:description" content="{{ summary }}">{% endif %}
+<style>
+{{ style_css }}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  {# ── Hero ───────────────────────────────────────── #}
+  <div class="hero">
+    {% if company %}<div class="hero-eyebrow">Application for {{ company }}</div>{% endif %}
+    <h1>{{ owner.name }}</h1>
+    {% if role %}<div class="hero-subtitle">{{ role }}</div>{% endif %}
+    {% if summary %}
+    <p class="hero-summary">{{ summary }}</p>
+    {% endif %}
+    <div class="hero-links">
+      {% if resume_path %}<a class="primary" href="{{ resume_path }}" download>Download Resume</a>{% endif %}
+      {% if owner.github %}<a href="https://github.com/{{ owner.github }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
+      {% if owner.linkedin %}<a href="https://linkedin.com/in/{{ owner.linkedin }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
+      {% if owner.website %}<a href="{{ owner.website }}" target="_blank" rel="noopener">Website</a>{% endif %}
+      {% if owner.email %}<a href="mailto:{{ owner.email }}">Email</a>{% endif %}
+    </div>
+  </div>
+
+  {# ── Metrics ────────────────────────────────────── #}
+  {% if metrics %}
+  <div class="metrics">
+    {% for m in metrics %}
+    <div class="metric"><div class="num">{{ m.num }}</div><div class="label">{{ m.label }}</div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ── Why This Role ─────────────────────────────── #}
+  {% if alignments %}
+  <div class="section">
+    <h2 class="section-title">Why This Role</h2>
+    <div class="align-grid">
+      {% for a in alignments %}
+      <div class="align-card">
+        <div class="align-need">{{ a.need }}</div>
+        <div class="align-proof">{{ a.proof }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Technical Stack ───────────────────────────── #}
+  {% if stack %}
+  <div class="section">
+    <h2 class="section-title">Technical Stack</h2>
+    <div class="stack-grid">
+      {% for row in stack %}
+      <div class="stack-row">
+        <div class="stack-label">{{ row.label }}</div>
+        <div class="stack-items">{{ row.items | join(' · ') }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Experience ────────────────────────────────── #}
+  {% if experiences %}
+  <div class="section">
+    <h2 class="section-title">Experience</h2>
+    {% for exp in experiences %}
+    <div class="job">
+      <div class="job-header">
+        <span class="job-title">{{ exp.role }}</span>
+        {% if exp.start or exp.end %}
+        <span class="job-dates">{{ exp.start }}{% if exp.end %} – {{ exp.end }}{% endif %}</span>
+        {% endif %}
+      </div>
+      {% if exp.company %}
+      <div class="job-company">{{ exp.company }}{% if exp.location %} · {{ exp.location }}{% endif %}</div>
+      {% endif %}
+      {% if exp.context %}
+      <p class="job-context">{{ exp.context }}</p>
+      {% endif %}
+
+      {% if exp.groups %}
+        {% for group in exp.groups %}
+          {% if group.label %}<div class="job-group-label">{{ group.label }}</div>{% endif %}
+          {% if group.bullets %}
+          <ul>
+            {% for b in group.bullets %}<li>{{ b }}</li>{% endfor %}
+          </ul>
+          {% endif %}
+        {% endfor %}
+      {% elif exp.highlights %}
+        <ul>
+          {% for hl in exp.highlights %}<li>{{ hl }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ── Projects ──────────────────────────────────── #}
+  {% if projects %}
+  <div class="section">
+    <h2 class="section-title">Projects</h2>
+    <div class="projects-grid">
+      {% for proj in projects %}
+      <div class="project-card">
+        <h3>{{ proj.name }}</h3>
+        <p>{{ proj.description }}</p>
+        {% if proj.tech_tags %}
+        <div class="project-tags">
+          {% for t in proj.tech_tags %}<span class="tag">{{ t }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        {% if proj.url %}
+        <a class="project-link" href="{{ proj.url }}" target="_blank" rel="noopener">View on GitHub</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Key Skills ────────────────────────────────── #}
+  {% if primary_tags or secondary_tags or skills %}
+  <div class="section">
+    <h2 class="section-title">Key Skills</h2>
+    <div class="tags">
+      {% for t in primary_tags %}<span class="tag primary">{{ t }}</span>{% endfor %}
+      {% for t in secondary_tags %}<span class="tag">{{ t }}</span>{% endfor %}
+      {% if not primary_tags and not secondary_tags %}
+        {% for sk in skills %}<span class="tag">{{ sk.name }}</span>{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Education ─────────────────────────────────── #}
+  {% if education %}
+  <div class="section">
+    <h2 class="section-title">Education</h2>
+    {% for e in education %}
+    <div class="edu">
+      <div class="edu-school">{{ e.school }}</div>
+      <div class="edu-detail">{{ e.detail }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+
+<footer class="site-footer">
+  {% if owner.github %}<a href="https://github.com/{{ owner.github }}">GitHub</a>{% endif %}
+  {% if owner.github and owner.linkedin %} · {% endif %}
+  {% if owner.linkedin %}<a href="https://linkedin.com/in/{{ owner.linkedin }}">LinkedIn</a>{% endif %}
+  <br>Generated {{ generated_at.strftime('%B %Y') }}
+</footer>
+
+</body>
+</html>

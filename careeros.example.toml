@@ -1,0 +1,49 @@
+# CareerOS configuration
+#
+# Copy this file to `careeros.toml` and fill in your details.  Environment
+# variables (CAREEROS_*) override these settings at runtime.
+#
+# `careeros init` will create this file for you interactively.
+
+[owner]
+# Display name — appears on generated resumes, cover letters, and sites.
+name = "Jane Doe"
+
+# Slug — directory name under db/ where your profile materials live.
+# Pick something short and lowercase (e.g. "jane", "jdoe", "me").
+slug = "jane"
+
+# Optional contact / link fields used in resume and site templates.
+email    = "jane@example.com"
+github   = "janedoe"
+linkedin = "janedoe"
+website  = ""
+location = "San Francisco, CA"
+
+# Resume filename used for downloadable artifacts (defaults to "{slug}-resume.pdf").
+resume_filename = "jane-doe-resume.pdf"
+
+[workspace]
+# Root markdown workspace.  Defaults to "db".
+db_root = "db"
+
+# SQLite catalog location.  Defaults to ~/.careeros/career/career.db.
+# catalog_db = "~/.careeros/career/career.db"
+
+# Per-tool config & state directory.  Defaults to ~/.careeros.
+# config_dir = "~/.careeros"
+
+[site]
+# Used by `careeros career site deploy/publish`.  Optional.
+# bucket = "my-careeros-sites"
+# domain = "careers.example.com"
+# aws_profile = "careeros"
+
+[github]
+# Optional — only needed for `careeros career github` commands.
+# username = "janedoe"
+
+[finder]
+# Job discovery configuration paths.  Optional overrides.
+# config_path = "~/.careeros/career/finder.toml"
+# state_path  = "~/.careeros/career/finder_state.json"

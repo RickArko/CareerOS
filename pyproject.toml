@@ -1,0 +1,111 @@
+[project]
+name = "careeros"
+version = "0.1.0"
+description = "A local-first, fork-friendly career operating system: knowledge base, job application assistant, and per-job site generator."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = [
+    "career",
+    "job-search",
+    "resume",
+    "knowledge-base",
+    "second-brain",
+    "personal-os",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
+dependencies = [
+    "jinja2>=3.1",
+    "markdown-it-py>=4.0",
+    "typer>=0.12",
+    "rich>=13",
+    "weasyprint>=66",
+    "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+site = ["boto3>=1.35"]
+review = ["python-docx>=1.1"]
+all = ["boto3>=1.35", "python-docx>=1.1"]
+
+[project.urls]
+Homepage = "https://github.com/yourusername/CareerOS"
+Repository = "https://github.com/yourusername/CareerOS"
+Issues = "https://github.com/yourusername/CareerOS/issues"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff~=0.14.14",
+    "pre-commit~=4.5.1",
+    "pypdf>=6.0",
+    "mdformat>=1.0.0",
+]
+
+[project.scripts]
+careeros = "careeros.cli:app"
+cos      = "careeros.cli:app"
+
+[build-system]
+requires      = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/careeros"]
+
+# ── CareerOS defaults (override via careeros.toml or env vars) ───────────────
+[tool.careeros]
+# These are documentation defaults.  Real configuration lives in the user's
+# careeros.toml or ~/.config/careeros/config.toml — see docs/configuration.md.
+
+# ── Ruff ──────────────────────────────────────────────────────────────────────
+[tool.ruff]
+target-version = "py310"
+line-length    = 88
+src            = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "UP", "B", "C4", "SIM", "TCH", "RUF",
+]
+ignore = [
+    "E501", "B008", "RUF001", "RUF002", "TCH003",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["careeros"]
+
+[tool.ruff.format]
+quote-style  = "double"
+indent-style = "space"
+
+# ── Pytest ────────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts   = "-v --tb=short"
+
+# ── Mypy ──────────────────────────────────────────────────────────────────────
+[tool.mypy]
+python_version              = "3.10"
+mypy_path                   = "src"
+strict                      = true
+ignore_missing_imports      = true
+warn_unused_ignores         = true
+disallow_untyped_decorators = false
+
+# ── Bandit ────────────────────────────────────────────────────────────────────
+[tool.bandit]
+targets = ["src"]
+skips   = ["B608"]

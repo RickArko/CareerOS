@@ -1,0 +1,470 @@
+/* Timeline visualization styles — self-contained, dark theme */
+:root {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --surface-2: #1f2f50;
+  --border: #2a3a5c;
+  --text: #e0e0e0;
+  --text-dim: #8892a8;
+  --text-muted: #5a6580;
+  --accent-repo: #4a9eff;
+  --accent-commit: #50c878;
+  --accent-pr: #b266ff;
+  --accent-language: #ff9a3c;
+  --accent-milestone: #ffd60a;
+  --accent-repo-bg: rgba(74, 158, 255, 0.12);
+  --accent-commit-bg: rgba(80, 200, 120, 0.12);
+  --accent-pr-bg: rgba(178, 102, 255, 0.12);
+  --accent-language-bg: rgba(255, 154, 60, 0.12);
+  --accent-milestone-bg: rgba(255, 214, 10, 0.12);
+  --timeline-line: #2a3a5c;
+  --tooltip-bg: #0f1628;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+.header {
+  text-align: center;
+  padding: 2rem 1rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.header p {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 0.8rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.stats-row .stat-val {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* ── Filter Controls ────────────────────────────────────── */
+.controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.controls button {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.controls button:hover {
+  border-color: var(--text-dim);
+}
+
+.controls button.active {
+  font-weight: 700;
+}
+
+.controls button[data-type="all"].active {
+  border-color: var(--text);
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.controls button[data-type="repo_created"].active {
+  border-color: var(--accent-repo);
+  color: var(--accent-repo);
+  background: var(--accent-repo-bg);
+}
+
+.controls button[data-type="first_commit"].active {
+  border-color: var(--accent-commit);
+  color: var(--accent-commit);
+  background: var(--accent-commit-bg);
+}
+
+.controls button[data-type="pr_merged"].active {
+  border-color: var(--accent-pr);
+  color: var(--accent-pr);
+  background: var(--accent-pr-bg);
+}
+
+.controls button[data-type="language_added"].active {
+  border-color: var(--accent-language);
+  color: var(--accent-language);
+  background: var(--accent-language-bg);
+}
+
+.controls button[data-type="milestone"].active {
+  border-color: var(--accent-milestone);
+  color: var(--accent-milestone);
+  background: var(--accent-milestone-bg);
+}
+
+/* ── Timeline Container ─────────────────────────────────── */
+.timeline-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  position: relative;
+}
+
+.timeline {
+  position: relative;
+  padding: 1rem 0;
+}
+
+/* Vertical center line */
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--timeline-line);
+  transform: translateX(-50%);
+}
+
+/* ── Timeline Events ────────────────────────────────────── */
+.timeline-event {
+  position: relative;
+  width: 45%;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.timeline-event.hidden {
+  display: none;
+}
+
+/* Alternating left/right */
+.timeline-event:nth-child(odd) {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.timeline-event:nth-child(even) {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+/* Dot on the timeline line */
+.timeline-event::before {
+  content: "";
+  position: absolute;
+  top: 1.2rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  z-index: 2;
+}
+
+.timeline-event:nth-child(odd)::before {
+  right: -7%;
+  transform: translateX(50%);
+}
+
+.timeline-event:nth-child(even)::before {
+  left: -7%;
+  transform: translateX(-50%);
+}
+
+/* Connector line from card to center */
+.timeline-event::after {
+  content: "";
+  position: absolute;
+  top: 1.55rem;
+  width: 5%;
+  height: 2px;
+  background: var(--timeline-line);
+}
+
+.timeline-event:nth-child(odd)::after {
+  right: -5%;
+}
+
+.timeline-event:nth-child(even)::after {
+  left: -5%;
+}
+
+/* ── Event type colors ──────────────────────────────────── */
+.timeline-event[data-type="repo_created"] {
+  border-left: 3px solid var(--accent-repo);
+}
+
+.timeline-event[data-type="repo_created"]::before {
+  border-color: var(--accent-repo);
+  background: var(--accent-repo-bg);
+}
+
+.timeline-event[data-type="first_commit"] {
+  border-left: 3px solid var(--accent-commit);
+}
+
+.timeline-event[data-type="first_commit"]::before {
+  border-color: var(--accent-commit);
+  background: var(--accent-commit-bg);
+}
+
+.timeline-event[data-type="pr_merged"] {
+  border-left: 3px solid var(--accent-pr);
+}
+
+.timeline-event[data-type="pr_merged"]::before {
+  border-color: var(--accent-pr);
+  background: var(--accent-pr-bg);
+}
+
+.timeline-event[data-type="language_added"] {
+  border-left: 3px solid var(--accent-language);
+}
+
+.timeline-event[data-type="language_added"]::before {
+  border-color: var(--accent-language);
+  background: var(--accent-language-bg);
+}
+
+.timeline-event[data-type="milestone"] {
+  border-left: 3px solid var(--accent-milestone);
+}
+
+.timeline-event[data-type="milestone"]::before {
+  border-color: var(--accent-milestone);
+  background: var(--accent-milestone-bg);
+}
+
+/* ── Magnitude sizing ───────────────────────────────────── */
+.timeline-event[data-magnitude="1"] .event-dot-inner { transform: scale(0.7); }
+.timeline-event[data-magnitude="2"] .event-dot-inner { transform: scale(0.85); }
+.timeline-event[data-magnitude="3"] .event-dot-inner { transform: scale(1.0); }
+.timeline-event[data-magnitude="4"] .event-dot-inner { transform: scale(1.15); }
+.timeline-event[data-magnitude="5"] .event-dot-inner { transform: scale(1.3); }
+
+.timeline-event[data-magnitude="4"],
+.timeline-event[data-magnitude="5"] {
+  border-width: 2px;
+}
+
+/* ── Event Content ──────────────────────────────────────── */
+.event-date {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.3rem;
+}
+
+.event-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.event-description {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.event-repo {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.3rem;
+}
+
+.event-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+
+.event-tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+/* Type-specific tag colors */
+.event-tag.tag-repo { color: var(--accent-repo); border-color: var(--accent-repo); }
+.event-tag.tag-commit { color: var(--accent-commit); border-color: var(--accent-commit); }
+.event-tag.tag-pr { color: var(--accent-pr); border-color: var(--accent-pr); }
+.event-tag.tag-language { color: var(--accent-language); border-color: var(--accent-language); }
+
+/* ── Tooltip ────────────────────────────────────────────── */
+.timeline-event .tooltip {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--tooltip-bg);
+  color: var(--text);
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  transition: opacity 0.2s, visibility 0.2s;
+  z-index: 20;
+  pointer-events: none;
+  margin-bottom: 0.5rem;
+  max-width: 300px;
+  white-space: normal;
+}
+
+.timeline-event .tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--tooltip-bg);
+}
+
+.timeline-event:hover .tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+.timeline-event:hover {
+  border-color: var(--text-dim);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* ── Year Markers ───────────────────────────────────────── */
+.year-marker {
+  text-align: center;
+  position: relative;
+  margin: 2rem 0 1.5rem;
+  z-index: 3;
+}
+
+.year-marker span {
+  background: var(--bg);
+  padding: 0.3rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  letter-spacing: 0.1em;
+}
+
+/* ── Empty State ────────────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-dim);
+}
+
+.empty-state h2 {
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+  font-size: 0.9rem;
+}
+
+/* ── Footer ─────────────────────────────────────────────── */
+.footer {
+  text-align: center;
+  padding: 2rem 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .timeline::before {
+    left: 1.5rem;
+  }
+
+  .timeline-event {
+    width: calc(100% - 3rem);
+    margin-left: 3rem !important;
+    margin-right: 0 !important;
+  }
+
+  .timeline-event:nth-child(odd)::before,
+  .timeline-event:nth-child(even)::before {
+    left: -2.2rem;
+    transform: translateX(-50%);
+    right: auto;
+  }
+
+  .timeline-event:nth-child(odd)::after,
+  .timeline-event:nth-child(even)::after {
+    left: -1.5rem;
+    right: auto;
+    width: 1.2rem;
+  }
+
+  .controls {
+    padding: 0.6rem;
+    gap: 0.3rem;
+  }
+
+  .controls button {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.75rem;
+  }
+
+  .stats-row {
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+}

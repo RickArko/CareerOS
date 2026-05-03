@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ username }} — Tech Stack</title>
+    <style>
+{{ style_css }}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="header">
+        <h1>{{ username }}</h1>
+        <p class="subtitle">Tech Stack Visualization</p>
+    </header>
+
+    <div class="stats-bar">
+        <div class="stat">
+            <span class="stat-value">{{ total_techs }}</span>
+            <span class="stat-label">Technologies</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value">{{ total_languages }}</span>
+            <span class="stat-label">Languages</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value">{{ total_frameworks }}</span>
+            <span class="stat-label">Frameworks</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value">{{ total_libraries }}</span>
+            <span class="stat-label">Libraries</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value">{{ total_tools }}</span>
+            <span class="stat-label">Tools</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value">{{ total_platforms }}</span>
+            <span class="stat-label">Platforms</span>
+        </div>
+    </div>
+
+    {% for category in categories %}
+    <section class="category-section">
+        <button class="category-header" onclick="toggleSection(this)" aria-expanded="true">
+            <h2>{{ category.label }}</h2>
+            <span class="category-count">{{ category.techs | length }}</span>
+            <span class="collapse-icon">&#9660;</span>
+        </button>
+        <div class="category-body">
+            <div class="tag-cloud">
+                {% for item in category.techs %}
+                <button class="tech-tag"
+                        style="font-size: {{ item.font_size }}rem; opacity: {{ 0.4 + item.recency * 0.6 }};"
+                        onclick="toggleDetail(this)"
+                        data-repos="{{ item.repos_json }}"
+                        data-bytes="{{ item.bytes_display }}"
+                        data-first="{{ item.first_used }}"
+                        data-last="{{ item.last_used }}"
+                        data-freq="{{ item.frequency }}">
+                    {{ item.name }}
+                    <span class="freq-badge">{{ item.frequency }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endfor %}
+
+    <footer class="footer">
+        <p>Generated {{ generated_at }} from GitHub profile data</p>
+    </footer>
+</div>
+
+{# ── Detail panel (shown on tag click) ── #}
+<div id="detail-panel" class="detail-panel hidden">
+    <button class="detail-close" onclick="closeDetail()">&times;</button>
+    <h3 id="detail-name"></h3>
+    <div class="detail-meta">
+        <span id="detail-freq"></span>
+        <span id="detail-bytes"></span>
+        <span id="detail-dates"></span>
+    </div>
+    <div id="detail-repos" class="detail-repos"></div>
+</div>
+
+<script>
+function toggleSection(btn) {
+    const body = btn.nextElementSibling;
+    const icon = btn.querySelector('.collapse-icon');
+    const expanded = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', !expanded);
+    body.style.display = expanded ? 'none' : 'block';
+    icon.textContent = expanded ? '\u25B6' : '\u25BC';
+}
+
+function toggleDetail(el) {
+    const panel = document.getElementById('detail-panel');
+    const nameEl = document.getElementById('detail-name');
+    const freqEl = document.getElementById('detail-freq');
+    const bytesEl = document.getElementById('detail-bytes');
+    const datesEl = document.getElementById('detail-dates');
+    const reposEl = document.getElementById('detail-repos');
+
+    nameEl.textContent = el.textContent.trim().replace(/\d+$/, '').trim();
+    freqEl.textContent = el.dataset.freq + ' repo(s)';
+    bytesEl.textContent = el.dataset.bytes || '';
+    const first = el.dataset.first || '?';
+    const last = el.dataset.last || '?';
+    datesEl.textContent = first + ' \u2192 ' + last;
+
+    const repos = JSON.parse(el.dataset.repos);
+    reposEl.innerHTML = repos.map(function(r) {
+        return '<span class="repo-chip">' + r + '</span>';
+    }).join('');
+
+    panel.classList.remove('hidden');
+}
+
+function closeDetail() {
+    document.getElementById('detail-panel').classList.add('hidden');
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeDetail();
+});
+</script>
+
+</body>
+</html>
