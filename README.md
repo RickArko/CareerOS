@@ -150,6 +150,10 @@ git fetch upstream && git merge upstream/main
 The default `.gitignore` excludes `db/` so you can safely use a public fork
 for code while keeping your career data local.
 
+For the full step-by-step process — including the personal-branch pattern
+used by the maintainer's `rarko` branch — see
+[`docs/personalize.md`](docs/personalize.md).
+
 ## Project status
 
 CareerOS is alpha-quality.  The core (parser, store, briefing, site generator)

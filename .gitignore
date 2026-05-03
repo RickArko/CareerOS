@@ -42,15 +42,20 @@ Thumbs.db
 *.log
 logs/
 
-# Local workspace — your career data is private; keep it out of git
-# Fork users should either gitignore db/ entirely or use a private fork.
-db/
-!examples/
+# Local workspace — your career data is private; keep it out of git.
+# Anchored to the repo root so examples/<...>/db/ stays tracked.
+# Fork users should either gitignore /db/ entirely or use a private fork.
+/db/
 
 # Generated artifacts
 documentation/Career*
 *.pdf
 !examples/**/*.pdf
+
+# Per-job rendered output
+db/jobs/**/site/
+db/jobs/**/*.html
+db/jobs/**/*.docx
 
 # Local SQLite catalogs
 *.db

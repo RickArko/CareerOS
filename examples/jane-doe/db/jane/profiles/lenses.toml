@@ -1,0 +1,113 @@
+# Profile lenses for Jane Doe.
+#
+# A lens defines HOW to present career data, not WHAT data to include.  The
+# generator reads from career.db and applies the lens to produce one resume
+# variant per role family.  Add a new [[lens]] table to add a variant.
+
+[[lens]]
+id        = "staff"
+name      = "Staff Engineer"
+color     = "#4a9eff"
+filename  = "Jane_Doe_Resume_Staff_Engineer"
+best_for  = "Staff Engineer, Senior Staff, Tech Lead"
+headline  = "Staff Engineer — Platform & Distributed Systems"
+summary = """
+Staff engineer with a decade of production experience.  Lead architecture
+across 4–6 teams while staying hands-on for critical-path work.  Known for
+turning fragile systems into boring ones and for making hard cross-team
+decisions with evidence rather than authority.
+"""
+bullet_style = "ownership"
+education_detail = "B.S. Computer Science"
+skills_emphasized = [
+    "Python",
+    "Distributed Systems",
+    "Kafka",
+    "Postgres",
+    "Architecture",
+    "Cross-team Leadership",
+]
+skills_other = [
+    "FastAPI",
+    "Kubernetes",
+    "Terraform",
+    "OpenTelemetry",
+    "Code Review",
+    "Mentorship",
+]
+
+[[lens.metrics]]
+label = "Years Experience"
+query = "years_experience"
+
+[[lens.metrics]]
+label = "Models Migrated"
+query = "static:12 of 20"
+
+[[lens.metrics]]
+label = "SLO Improvement"
+query = "static:99.5% → 99.95%"
+
+[[lens.metrics]]
+label = "Deploy Speedup"
+query = "static:7×"
+
+[[lens.experience_reframes]]
+company_match  = "acme"
+title_override = "Staff Engineer — Founding ML Platform Team"
+company_label  = "Acme Corp (60-engineer ML org)"
+
+[[lens.experience_reframes]]
+company_match  = "globex"
+title_override = "Senior Backend Engineer — Routing Reliability Lead"
+company_label  = "Globex (2M orders/day)"
+
+
+[[lens]]
+id        = "platform"
+name      = "ML Platform"
+color     = "#22c55e"
+filename  = "Jane_Doe_Resume_ML_Platform"
+best_for  = "ML Platform / MLOps / Infra-leaning Staff roles"
+headline  = "ML Platform Engineer — Build the Surfaces Other Teams Trust"
+summary = """
+Built the v1 ML platform at Acme Corp from zero.  Comfortable owning every
+layer: feature stores, training pipelines, model registries, and the
+operational reliability of the whole stack.  Equally comfortable being
+opinionated about what NOT to build.
+"""
+bullet_style = "technical"
+education_detail = "B.S. Computer Science"
+skills_emphasized = [
+    "ML Platform",
+    "Feature Store",
+    "Model Registry",
+    "Python",
+    "Kafka",
+    "Kubernetes",
+]
+skills_other = [
+    "Postgres",
+    "Spark / Ray",
+    "FastAPI",
+    "Helm",
+    "OpenTelemetry",
+    "Terraform",
+]
+
+[[lens.metrics]]
+label = "Models Migrated"
+query = "static:12 of 20"
+
+[[lens.metrics]]
+label = "Deploy: New Model"
+query = "static:6w → 4d"
+
+[[lens.metrics]]
+label = "Critical Features Unified"
+query = "static:80%"
+
+[[lens.experience_reframes]]
+company_match  = "acme"
+title_override = "Staff Engineer — ML Platform (Founding)"
+company_label  = "Acme Corp"
